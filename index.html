@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FizyoStüdyo — Randevu Sistemi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#0a0a0a;color:#e5e5e5;min-height:100vh}
+
+/* TOP BAR */
+.top-bar{background:#141414;border-bottom:1px solid #1a1a1a;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:18px;font-weight:700}.brand span{color:#8b5cf6}
+.view-tabs{display:flex;gap:4px;background:#0a0a0a;padding:4px;border-radius:10px}
+.view-tab{padding:8px 18px;border:none;background:transparent;color:#888;border-radius:7px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:all .2s}
+.view-tab.active{background:#8b5cf6;color:#fff}
+.view-tab:hover:not(.active){background:#1a1a1a;color:#e5e5e5}
+
+/* VIEWS */
+.view-content{display:none}.view-content.active{display:block}
+
+/* EDITOR HEADER */
+.editor-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #1a1a1a;flex-wrap:wrap;gap:12px}
+.editor-title h2{font-size:20px;font-weight:600}
+.editor-title p{font-size:13px;color:#888;margin-top:2px}
+.week-nav{display:flex;align-items:center;gap:8px}
+.week-nav button{background:#1a1a1a;border:1px solid #333;color:#e5e5e5;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif}
+.week-nav button:hover{background:#8b5cf6;border-color:#8b5cf6}
+.week-label{font-size:14px;font-weight:500;min-width:200px;text-align:center}
+.btn-primary{background:#8b5cf6;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500}
+.btn-primary:hover{background:#a78bfa}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:16px 24px}
+.stat-card{background:#141414;border-radius:10px;padding:16px 20px;border-left:3px solid #8b5cf6}
+.stat-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-value{font-size:26px;font-weight:700}
+.stat-sub{font-size:12px;color:#8b5cf6;margin-top:2px}
+
+/* MAIN LAYOUT */
+.main-layout{display:grid;grid-template-columns:1fr 280px;padding:0 24px 24px}
+
+/* CALENDAR */
+.calendar-wrap{overflow-x:auto}
+.calendar{min-width:580px}
+.cal-header{display:grid;grid-template-columns:56px repeat(7,1fr);border-bottom:1px solid #1a1a1a}
+.cal-header-time{}
+.cal-day-header{padding:10px 4px;text-align:center}
+.cal-day-header .day-name{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.cal-day-header .day-num{font-size:20px;font-weight:700;margin-top:2px}
+.cal-day-header.today .day-num{color:#8b5cf6}
+.cal-day-header.today{background:#8b5cf610;border-radius:8px 8px 0 0}
+.cal-body{display:grid;grid-template-columns:56px repeat(7,1fr)}
+.cal-time-label{height:50px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:11px;color:#555;border-bottom:1px solid #1a1a1a}
+.cal-day-col{border-left:1px solid #1a1a1a;position:relative}
+.cal-day-col.today{background:#8b5cf605}
+.cal-slot{height:50px;border-bottom:1px solid #1a1a1a;cursor:pointer;position:relative;transition:background .15s}
+.cal-slot:hover{background:#8b5cf615}
+.cal-slot.lunch{background:#111!important;cursor:default}
+.cal-slot.no-click{cursor:default}
+.appt-card{position:absolute;left:2px;right:2px;top:2px;border-radius:6px;padding:4px 7px;cursor:pointer;overflow:hidden;z-index:1;border-left:3px solid}
+.appt-card.onaylandi{border-color:#10b981;background:#10b98118}
+.appt-card.beklemede{border-color:#f59e0b;background:#f59e0b18}
+.appt-card.iptal{border-color:#ef4444;background:#ef444418}
+.appt-card.iptal .appt-name{text-decoration:line-through}
+.appt-time-lbl{font-size:10px;color:#888}
+.appt-name{font-size:12px;font-weight:600;color:#e5e5e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appt-service-lbl{font-size:11px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lunch-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#444;letter-spacing:.5px;pointer-events:none}
+
+/* TODAY LIST */
+.today-list{border-left:1px solid #1a1a1a;padding:16px}
+.today-list h3{font-size:15px;font-weight:600;margin-bottom:16px}
+.today-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1a1a1a}
+.today-item.past{opacity:.45}
+.today-item.current{border-left:3px solid #8b5cf6;padding-left:8px;margin-left:-8px}
+.today-time{font-size:13px;font-weight:700;min-width:42px}
+.today-info{flex:1;min-width:0}
+.today-info .t-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-info .t-svc{font-size:11px;color:#888}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-onaylandi{background:#10b981}.dot-beklemede{background:#f59e0b}.dot-iptal{background:#ef4444}
+.today-footer{margin-top:16px;padding:12px;background:#141414;border-radius:8px}
+.today-footer p{font-size:13px;color:#888;margin-bottom:4px}
+.today-footer strong{color:#8b5cf6}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#141414;border-radius:12px;padding:24px;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto;border:1px solid #222}
+.modal h3{font-size:18px;font-weight:600;margin-bottom:20px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#888;margin-bottom:5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:#0d0d0d;border:1px solid #333;border-radius:8px;color:#e5e5e5;padding:10px 13px;font-family:'DM Sans',sans-serif;font-size:14px}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#8b5cf6}
+.form-group select option{background:#141414}
+.radio-group{display:flex;gap:16px}
+.radio-group label{display:flex;align-items:center;gap:6px;color:#e5e5e5;cursor:pointer;font-size:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #333;padding:10px 20px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px}
+.btn-secondary:hover{background:#333}
+.btn-danger{background:#ef4444;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px}
+.btn-danger:hover{background:#dc2626}
+.detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px solid #1a1a1a}
+.d-label{font-size:13px;color:#888;flex-shrink:0;margin-right:12px}
+.d-val{font-size:13px;font-weight:500;text-align:right}
+.status-btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn-approve{background:#10b981;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:'DM Sans';font-size:13px}
+.btn-pend{background:#f59e0b;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:'DM Sans';font-size:13px}
+.btn-reject{background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:'DM Sans';font-size:13px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:#8b5cf6;color:#fff;padding:12px 20px;border-radius:8px;font-size:14px;z-index:200;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* BROWSER FRAME */
+.browser-frame{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4);border:1px solid #333}
+.browser-bar{background:#2a2a2a;padding:10px 16px;display:flex;align-items:center;gap:16px}
+.browser-dots{display:flex;gap:6px}
+.browser-dots span{width:12px;height:12px;border-radius:50%;display:inline-block}
+.browser-dots span:nth-child(1){background:#ff5f57}
+.browser-dots span:nth-child(2){background:#febc2e}
+.browser-dots span:nth-child(3){background:#28c840}
+.browser-url{background:#1a1a1a;color:#999;padding:6px 14px;border-radius:6px;font-size:12px;flex:1;text-align:center}
+
+/* LANDING */
+#view-landing{padding:24px}
+.lp-hero{background:linear-gradient(135deg,#6d28d9,#8b5cf6,#a78bfa);padding:72px 60px;text-align:center;color:#fff}
+.lp-hero h1{font-size:46px;font-weight:700;margin-bottom:14px;line-height:1.2}
+.lp-hero p{font-size:19px;opacity:.9;margin-bottom:32px}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.hbtn-p{background:#fff;color:#7c3aed;padding:13px 28px;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;border:none;font-family:'DM Sans',sans-serif}
+.hbtn-s{background:transparent;color:#fff;padding:13px 28px;border-radius:8px;font-size:15px;cursor:pointer;border:2px solid rgba(255,255,255,.7);font-family:'DM Sans',sans-serif}
+.lp-section{padding:56px 60px;background:#f9fafb}
+.lp-section.white{background:#fff}
+.lp-section h2{text-align:center;font-size:30px;color:#111;margin-bottom:36px;font-weight:700}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feat-card{background:#fff;padding:28px;border-radius:12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.feat-icon{font-size:38px;margin-bottom:14px}
+.feat-card h3{font-size:17px;color:#111;margin-bottom:8px;font-weight:600}
+.feat-card p{font-size:14px;color:#666;line-height:1.65}
+.svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.svc-card{border:1px solid #e5e7eb;border-radius:12px;padding:22px;text-align:center}
+.svc-dot-lg{width:14px;height:14px;border-radius:50%;display:inline-block;margin-bottom:10px}
+.svc-card h4{font-size:15px;color:#111;margin-bottom:6px;font-weight:600}
+.svc-dur{font-size:13px;color:#888;margin-bottom:6px}
+.svc-price{font-size:20px;font-weight:700;color:#8b5cf6}
+.contact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.contact-item{text-align:center}
+.contact-icon{font-size:30px;margin-bottom:10px}
+.contact-item h4{font-size:15px;color:#111;margin-bottom:6px;font-weight:600}
+.contact-item p{font-size:14px;color:#666;line-height:1.6}
+.lp-cta{background:linear-gradient(135deg,#6d28d9,#8b5cf6);padding:56px;text-align:center;color:#fff}
+.lp-cta h2{font-size:34px;font-weight:700;margin-bottom:10px}
+.lp-cta p{font-size:17px;opacity:.9;margin-bottom:26px}
+.lp-footer{background:#111;color:#666;padding:22px;text-align:center;font-size:13px}
+
+/* BOOKING */
+#view-app{padding:24px}
+.bk-header{background:linear-gradient(135deg,#6d28d9,#8b5cf6);padding:28px 40px;color:#fff;font-family:'DM Sans',sans-serif}
+.bk-header h1{font-size:26px;font-weight:700;margin-bottom:4px}
+.bk-header p{opacity:.85;font-size:14px}
+.bk-body{display:grid;grid-template-columns:1fr 320px;font-family:'DM Sans',sans-serif}
+.bk-left{padding:28px 36px;background:#f9fafb}
+.bk-left h2{font-size:18px;color:#111;margin-bottom:18px;font-weight:600}
+.bk-left h3{font-size:15px;color:#111;margin-bottom:14px;font-weight:600;margin-top:24px}
+.svc-sel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.svc-option{border:2px solid #e5e7eb;border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;background:#fff}
+.svc-option:hover{border-color:#8b5cf6}
+.svc-option.selected{border-color:#8b5cf6;background:#f5f3ff}
+.svc-option .so-name{font-size:14px;font-weight:600;color:#111;margin-bottom:3px}
+.svc-option .so-info{font-size:12px;color:#888}
+.svc-option .so-price{font-size:16px;font-weight:700;color:#8b5cf6;margin-top:6px}
+.date-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:18px}
+.date-btn{padding:9px 4px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;cursor:pointer;background:#fff;transition:all .2s;font-family:'DM Sans',sans-serif}
+.date-btn:hover{border-color:#8b5cf6}
+.date-btn.selected{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.date-btn.is-today{border-color:#8b5cf6}
+.date-btn .db-name{font-size:10px;opacity:.7}
+.date-btn .db-num{font-size:16px;font-weight:700}
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.time-btn{padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;cursor:pointer;font-size:13px;background:#fff;font-weight:500;transition:all .2s;font-family:'DM Sans',sans-serif}
+.time-btn:hover{border-color:#8b5cf6}
+.time-btn.selected{background:#8b5cf6;border-color:#8b5cf6;color:#fff}
+.time-btn.booked{background:#f3f4f6;color:#ccc;cursor:not-allowed;border-color:#e5e7eb}
+.bk-right{padding:28px 22px;background:#fff;border-left:1px solid #e5e7eb}
+.bk-right h3{font-size:17px;color:#111;margin-bottom:20px;font-weight:600}
+.bk-summary{background:#f5f3ff;border-radius:10px;padding:14px;margin-bottom:18px;font-family:'DM Sans',sans-serif}
+.bk-summary p{font-size:13px;color:#555;margin-bottom:5px;line-height:1.5}
+.bk-summary strong{color:#6d28d9}
+.bk-form .bf-grp{margin-bottom:14px}
+.bk-form label{display:block;font-size:13px;color:#666;margin-bottom:5px}
+.bk-form input{width:100%;padding:10px 13px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif}
+.bk-form input:focus{outline:none;border-color:#8b5cf6}
+.btn-book{width:100%;background:#8b5cf6;color:#fff;border:none;padding:13px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px}
+.btn-book:hover{background:#7c3aed}
+.bk-footer{background:#111;color:#666;padding:14px 40px;font-size:13px;text-align:center;font-family:'DM Sans',sans-serif}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .main-layout{grid-template-columns:1fr}
+  .today-list{border-left:none;border-top:1px solid #1a1a1a}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .bk-body{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .feat-grid,.svc-grid,.contact-grid{grid-template-columns:1fr}
+  .svc-sel-grid{grid-template-columns:1fr}
+  .lp-hero{padding:48px 24px}.lp-hero h1{font-size:32px}
+  .lp-section{padding:40px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="brand">Fizyo<span>Stüdyo</span></div>
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="editor" onclick="switchView('editor')">📱 Editör</button>
+    <button class="view-tab" data-view="landing" onclick="switchView('landing')">🌐 Web Sitesi</button>
+    <button class="view-tab" data-view="app" onclick="switchView('app')">🎯 Tam UI</button>
+  </div>
+  <div style="width:140px"></div>
+</div>
+
+<!-- ============ VIEW 1: EDITOR ============ -->
+<div id="view-editor" class="view-content active">
+  <div class="editor-header">
+    <div class="editor-title">
+      <h2>Randevu Takvimi</h2>
+      <p id="todayLabel"></p>
+    </div>
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">&#8249;</button>
+      <span class="week-label" id="weekLabel"></span>
+      <button onclick="changeWeek(1)">&#8250;</button>
+      <button onclick="goToCurrentWeek()" style="font-size:11px">Bu Hafta</button>
+    </div>
+    <button class="btn-primary" onclick="openNewModal()">+ Yeni Randevu</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Bugünün Randevuları</div>
+      <div class="stat-value" id="stat-today">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bu Haftaki</div>
+      <div class="stat-value" id="stat-week">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Onaylanan</div>
+      <div class="stat-value" id="stat-confirmed">0</div>
+      <div class="stat-sub" id="stat-pct"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bugünün Geliri</div>
+      <div class="stat-value" id="stat-revenue">0 TL</div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="calendar-wrap">
+      <div class="calendar" id="calendar"></div>
+    </div>
+    <div class="today-list" id="todayList"></div>
+  </div>
+</div>
+
+<!-- ============ VIEW 2: LANDING ============ -->
+<div id="view-landing" class="view-content">
+  <div class="browser-frame">
+    <div class="browser-bar">
+      <div class="browser-dots"><span></span><span></span><span></span></div>
+      <div class="browser-url">fizyostudyo.com.tr</div>
+    </div>
+    <div class="lp-hero">
+      <h1>Sağlıklı Hareketin<br>Adresi</h1>
+      <p>Uzman fizyoterapistlerimizle ağrılarınıza çözüm,<br>hareket kalitenize yatırım.</p>
+      <div class="hero-btns">
+        <button class="hbtn-p" onclick="switchView('app')">Randevu Al</button>
+        <button class="hbtn-s">Hizmetlerimiz</button>
+      </div>
+    </div>
+    <div class="lp-section">
+      <h2>Neden FizyoStüdyo?</h2>
+      <div class="feat-grid">
+        <div class="feat-card"><div class="feat-icon">🏥</div><h3>Uzman Ekip</h3><p>10+ yıl deneyimli fizyoterapistlerimizle kişiye özel tedavi programları oluşturuyoruz.</p></div>
+        <div class="feat-card"><div class="feat-icon">📅</div><h3>Kolay Randevu</h3><p>Online randevu sistemiyle 7/24 uygun saatinizi seçin, onay SMS ile anında gelsin.</p></div>
+        <div class="feat-card"><div class="feat-icon">⚡</div><h3>Modern Cihazlar</h3><p>Güncel elektroterapi ve ultrason cihazlarıyla hızlı ve konforlu iyileşme süreci.</p></div>
+      </div>
+    </div>
+    <div class="lp-section white">
+      <h2>Hizmetlerimiz</h2>
+      <div class="svc-grid" id="landingServices"></div>
+    </div>
+    <div class="lp-section">
+      <h2>Bize Ulaşın</h2>
+      <div class="contact-grid">
+        <div class="contact-item"><div class="contact-icon">📍</div><h4>Adres</h4><p>Bağdat Cad. No:128<br>Kadıköy, İstanbul</p></div>
+        <div class="contact-item"><div class="contact-icon">🕐</div><h4>Çalışma Saatleri</h4><p>Pazartesi–Cuma: 09:00–18:00<br>Cumartesi: 09:00–14:00</p></div>
+        <div class="contact-item"><div class="contact-icon">📞</div><h4>İletişim</h4><p>0216 555 42 42<br>info@fizyostudyo.com.tr</p></div>
+      </div>
+    </div>
+    <div class="lp-cta">
+      <h2>İlk Seansınız %20 İndirimli!</h2>
+      <p>Hemen randevu alın, sağlıklı yaşama bir adım atın.</p>
+      <button class="hbtn-p" onclick="switchView('app')">Randevu Al</button>
+    </div>
+    <div class="lp-footer">© 2026 FizyoStüdyo — Tüm hakları saklıdır.</div>
+  </div>
+</div>
+
+<!-- ============ VIEW 3: BOOKING ============ -->
+<div id="view-app" class="view-content">
+  <div class="browser-frame">
+    <div class="browser-bar">
+      <div class="browser-dots"><span></span><span></span><span></span></div>
+      <div class="browser-url">fizyostudyo.com.tr/randevu</div>
+    </div>
+    <div>
+      <div class="bk-header">
+        <h1>FizyoStüdyo — Online Randevu</h1>
+        <p>Hizmetinizi seçin, uygun zamanı belirleyin, randevunuzu oluşturun.</p>
+      </div>
+      <div class="bk-body">
+        <div class="bk-left">
+          <h2>Hizmet Seçin</h2>
+          <div class="svc-sel-grid" id="bookingServices"></div>
+          <h3>Tarih Seçin</h3>
+          <div class="date-grid" id="bookingDates"></div>
+          <h3>Saat Seçin</h3>
+          <div class="time-grid" id="bookingTimes"></div>
+        </div>
+        <div class="bk-right">
+          <h3>Bilgileriniz</h3>
+          <div class="bk-summary" id="bkSummary"><p style="color:#888">Lütfen hizmet, tarih ve saat seçin.</p></div>
+          <div class="bk-form">
+            <div class="bf-grp"><label>Ad Soyad *</label><input type="text" id="bkAd" placeholder="Adınız Soyadınız"></div>
+            <div class="bf-grp"><label>Telefon *</label><input type="tel" id="bkTel" placeholder="+90 555 000 00 00"></div>
+            <div class="bf-grp"><label>Şikayetiniz (opsiyonel)</label><input type="text" id="bkNot" placeholder="Kısaca belirtin..."></div>
+            <button class="btn-book" onclick="submitBooking()">Randevu Oluştur</button>
+          </div>
+        </div>
+      </div>
+      <div class="bk-footer">© 2026 FizyoStüdyo</div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW APPOINTMENT MODAL -->
+<div class="modal-overlay" id="newModal">
+  <div class="modal">
+    <h3>Yeni Randevu</h3>
+    <div class="form-group"><label>Müşteri Adı *</label><input type="text" id="fAd" placeholder="Ad Soyad"></div>
+    <div class="form-group"><label>Telefon *</label><input type="tel" id="fTel" placeholder="+90"></div>
+    <div class="form-group"><label>Hizmet *</label><select id="fHizmet"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label>Tarih *</label><input type="date" id="fTarih"></div>
+      <div class="form-group"><label>Saat *</label><select id="fSaat"></select></div>
+    </div>
+    <div class="form-group"><label>Notlar</label><textarea id="fNotlar" rows="2" placeholder="Opsiyonel..."></textarea></div>
+    <div class="form-group">
+      <label>Durum</label>
+      <div class="radio-group">
+        <label><input type="radio" name="fDurum" value="onaylandi" checked> Onaylandı</label>
+        <label><input type="radio" name="fDurum" value="beklemede"> Beklemede</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('newModal')">İptal</button>
+      <button class="btn-primary" onclick="saveAppointment()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <h3>Randevu Detayı</h3>
+    <div id="detailContent"></div>
+    <div class="modal-footer">
+      <button class="btn-danger" onclick="deleteAppointment()">Sil</button>
+      <button class="btn-secondary" onclick="closeModal('detailModal')">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== DATA ======
+const HIZMETLER = [
+  { id:1, ad:'Manuel Terapi',     sure:60, fiyat:600, renk:'#3b82f6' },
+  { id:2, ad:'Elektroterapi',     sure:30, fiyat:300, renk:'#10b981' },
+  { id:3, ad:'Ultrason Terapisi', sure:30, fiyat:250, renk:'#f59e0b' },
+  { id:4, ad:'Masaj Terapisi',    sure:60, fiyat:500, renk:'#8b5cf6' },
+  { id:5, ad:'Egzersiz Terapisi', sure:60, fiyat:400, renk:'#06b6d4' },
+  { id:6, ad:'İlk Değerlendirme', sure:30, fiyat:350, renk:'#6b7280' }
+];
+const SLOTS = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30'];
+const LUNCH = ['12:00','12:30'];
+const GUN_K = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const GUN_U = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+// ====== STATE ======
+let randevular = [];
+let currentWeekStart = weekStart(new Date());
+let selectedId = null;
+let bk = { hizmetId:null, tarih:null, saat:null };
+
+// ====== UTILS ======
+function uid(){ return 'r'+Math.random().toString(36).substr(2,9)+Date.now(); }
+function weekStart(date){
+  const d=new Date(date); const day=d.getDay();
+  d.setDate(d.getDate()-day+(day===0?-6:1)); d.setHours(0,0,0,0); return d;
+}
+function addDays(date,n){ const d=new Date(date); d.setDate(d.getDate()+n); return d; }
+function ds(date){ return new Date(date).toISOString().split('T')[0]; }
+function today(){ return ds(new Date()); }
+function hizmet(id){ return HIZMETLER.find(h=>h.id===id); }
+function slots(saat,sure){ const i=SLOTS.indexOf(saat); if(i<0)return []; return SLOTS.slice(i,i+sure/30); }
+function fmtDate(d){
+  const x=new Date(d);
+  return x.getDate()+' '+AYLAR[x.getMonth()]+' '+x.getFullYear();
+}
+
+// ====== CONFLICT ======
+function conflict(tarih,saat,hizmetId,excludeId){
+  const ns=slots(saat,hizmet(hizmetId).sure);
+  return randevular.some(r=>{
+    if(r.id===excludeId||r.durum==='iptal'||r.tarih!==tarih) return false;
+    return slots(r.saat,hizmet(r.hizmetId).sure).some(s=>ns.includes(s));
+  });
+}
+
+// ====== PRELOAD ======
+function preload(){
+  const t=today();
+  const ws=weekStart(new Date());
+  const days=Array.from({length:7},(_,i)=>ds(addDays(ws,i)));
+  const [mon,tue,wed,,fri]=days;
+  const data=[
+    {musteriAdi:'Mehmet Öztürk', telefon:'+905551234567', hizmetId:2, tarih:t,   saat:'09:00', durum:'onaylandi', notlar:'Bel ağrısı'},
+    {musteriAdi:'Ayşe Demir',    telefon:'+905552345678', hizmetId:1, tarih:t,   saat:'10:00', durum:'onaylandi', notlar:'Omuz rehabilitasyonu'},
+    {musteriAdi:'Can Yılmaz',    telefon:'+905553456789', hizmetId:3, tarih:t,   saat:'11:00', durum:'beklemede', notlar:''},
+    {musteriAdi:'Elif Kara',     telefon:'+905554567890', hizmetId:2, tarih:t,   saat:'11:30', durum:'onaylandi', notlar:'Diz ağrısı'},
+    {musteriAdi:'Fatma Çelik',   telefon:'+905555678901', hizmetId:4, tarih:t,   saat:'13:00', durum:'onaylandi', notlar:''},
+    {musteriAdi:'Burak Şahin',   telefon:'+905556789012', hizmetId:6, tarih:t,   saat:'14:00', durum:'iptal',    notlar:'Hasta iptal etti'},
+    {musteriAdi:'Selin Arslan',  telefon:'+905557890123', hizmetId:2, tarih:t,   saat:'14:30', durum:'beklemede', notlar:''},
+    {musteriAdi:'Hakan Korkmaz', telefon:'+905558901234', hizmetId:3, tarih:t,   saat:'15:30', durum:'onaylandi', notlar:''},
+  ];
+  const extras=[
+    {musteriAdi:'Deniz Yıldız', telefon:'+905559012345', hizmetId:1, tarih:mon, saat:'10:00', durum:'onaylandi', notlar:''},
+    {musteriAdi:'Ömer Güneş',   telefon:'+905550123456', hizmetId:5, tarih:tue, saat:'14:00', durum:'onaylandi', notlar:''},
+    {musteriAdi:'Zehra Aksoy',  telefon:'+905551122334', hizmetId:4, tarih:wed, saat:'11:00', durum:'beklemede', notlar:''},
+    {musteriAdi:'Ali Doğan',    telefon:'+905552233445', hizmetId:6, tarih:fri, saat:'09:30', durum:'onaylandi', notlar:''},
+    {musteriAdi:'Nergis Tekin', telefon:'+905553344556', hizmetId:2, tarih:fri, saat:'16:00', durum:'onaylandi', notlar:''},
+  ];
+  extras.forEach(e=>{ if(e.tarih!==t) data.push(e); });
+  return data.map(d=>({...d,id:uid(),olusturma:new Date().toISOString()}));
+}
+
+// ====== STORAGE ======
+function load(){ const s=localStorage.getItem('fizyo_r'); randevular=s?JSON.parse(s):preload(); if(!s)save(); }
+function save(){ localStorage.setItem('fizyo_r',JSON.stringify(randevular)); }
+
+// ====== CALENDAR ======
+function renderCalendar(){
+  const days=Array.from({length:7},(_,i)=>addDays(currentWeekStart,i));
+  const t=today();
+  let h='<div class="cal-header"><div class="cal-header-time"></div>';
+  days.forEach((d,i)=>{
+    const isT=ds(d)===t;
+    h+=`<div class="cal-day-header${isT?' today':''}"><div class="day-name">${GUN_K[i]}</div><div class="day-num">${d.getDate()}</div></div>`;
+  });
+  h+='</div><div class="cal-body"><div>';
+  SLOTS.forEach(s=>{ h+=`<div class="cal-time-label">${s}</div>`; });
+  h+='</div>';
+  days.forEach((d,di)=>{
+    const dstr=ds(d); const isT=dstr===t;
+    h+=`<div class="cal-day-col${isT?' today':''}">`;
+    SLOTS.forEach(saat=>{
+      const isLunch=LUNCH.includes(saat);
+      const appt=randevular.find(r=>r.tarih===dstr&&r.saat===saat);
+      const covered=!appt&&randevular.some(r=>{
+        if(r.tarih!==dstr||r.saat===saat)return false;
+        return slots(r.saat,hizmet(r.hizmetId).sure).includes(saat);
+      });
+      if(covered){ h+=`<div class="cal-slot no-click" style="cursor:default"></div>`; return; }
+      if(appt){
+        const hiz=hizmet(appt.hizmetId);
+        const ht=hiz.sure/30*50-4;
+        h+=`<div class="cal-slot" style="position:relative">
+          <div class="appt-card ${appt.durum}" style="height:${ht}px;border-color:${hiz.renk};background:${hiz.renk}22" onclick="openDetail('${appt.id}')">
+            <div class="appt-time-lbl">${appt.saat}</div>
+            <div class="appt-name">${appt.musteriAdi}</div>
+            <div class="appt-service-lbl">${hiz.ad}</div>
+          </div></div>`;
+      } else if(isLunch){
+        h+=`<div class="cal-slot lunch"><div class="lunch-label">ÖĞLE</div></div>`;
+      } else {
+        h+=`<div class="cal-slot" onclick="openNewModal('${dstr}','${saat}')"></div>`;
+      }
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+  document.getElementById('calendar').innerHTML=h;
+  renderStats();
+  renderTodayList();
+}
+
+// ====== STATS ======
+function renderStats(){
+  const t=today();
+  const ws=ds(currentWeekStart), we=ds(addDays(currentWeekStart,6));
+  const todayA=randevular.filter(r=>r.tarih===t);
+  const weekA=randevular.filter(r=>r.tarih>=ws&&r.tarih<=we);
+  const conf=weekA.filter(r=>r.durum==='onaylandi');
+  const rev=todayA.filter(r=>r.durum==='onaylandi').reduce((s,r)=>s+hizmet(r.hizmetId).fiyat,0);
+  const pct=weekA.length?Math.round(conf.length/weekA.length*100):0;
+  document.getElementById('stat-today').textContent=todayA.length;
+  document.getElementById('stat-week').textContent=weekA.length;
+  document.getElementById('stat-confirmed').textContent=conf.length;
+  document.getElementById('stat-pct').textContent='%'+pct+' onay oranı';
+  document.getElementById('stat-revenue').textContent=rev.toLocaleString('tr-TR')+' TL';
+}
+
+// ====== TODAY LIST ======
+function renderTodayList(){
+  const t=today();
+  const now=new Date();
+  const nowStr=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const list=randevular.filter(r=>r.tarih===t&&r.durum!=='iptal').sort((a,b)=>a.saat.localeCompare(b.saat));
+  let h='<h3>Bugünün Programı</h3>';
+  if(!list.length){ h+='<p style="color:#888;font-size:13px;margin-top:8px">Bugün randevu yok.</p>'; }
+  else {
+    let nextDone=false;
+    list.forEach(r=>{
+      const isPast=r.saat<nowStr;
+      const isCur=!isPast&&!nextDone;
+      if(isCur)nextDone=true;
+      const hiz=hizmet(r.hizmetId);
+      h+=`<div class="today-item${isPast?' past':''}${isCur?' current':''}">
+        <div class="today-time">${r.saat}</div>
+        <div class="today-info"><div class="t-name">${r.musteriAdi}</div><div class="t-svc">${hiz.ad}</div></div>
+        <div class="status-dot dot-${r.durum}"></div>
+      </div>`;
+    });
+  }
+  const booked=new Set(randevular.filter(r=>r.tarih===t&&r.durum!=='iptal').flatMap(r=>slots(r.saat,hizmet(r.hizmetId).sure)));
+  const bos=SLOTS.filter(s=>!LUNCH.includes(s)&&!booked.has(s)).length;
+  const gelir=list.filter(r=>r.durum==='onaylandi').reduce((s,r)=>s+hizmet(r.hizmetId).fiyat,0);
+  h+=`<div class="today-footer"><p>Boş Slot: <strong>${bos}</strong></p><p>Tahmini Gelir: <strong>${gelir.toLocaleString('tr-TR')} TL</strong></p></div>`;
+  document.getElementById('todayList').innerHTML=h;
+}
+
+// ====== WEEK NAV ======
+function changeWeek(dir){ currentWeekStart=addDays(currentWeekStart,dir*7); updateWeekLabel(); renderCalendar(); }
+function goToCurrentWeek(){ currentWeekStart=weekStart(new Date()); updateWeekLabel(); renderCalendar(); }
+function updateWeekLabel(){
+  const e=addDays(currentWeekStart,6);
+  document.getElementById('weekLabel').textContent=currentWeekStart.getDate()+' – '+e.getDate()+' '+AYLAR[e.getMonth()]+' '+e.getFullYear();
+  const now=new Date(); const di=now.getDay()===0?6:now.getDay()-1;
+  document.getElementById('todayLabel').textContent=fmtDate(now)+', '+GUN_U[di];
+}
+
+// ====== MODALS ======
+function openNewModal(tarih,saat){
+  document.getElementById('fHizmet').innerHTML=HIZMETLER.map(h=>`<option value="${h.id}">${h.ad} — ${h.sure} dk — ${h.fiyat} TL</option>`).join('');
+  const saatSel=document.getElementById('fSaat');
+  saatSel.innerHTML=SLOTS.filter(s=>!LUNCH.includes(s)).map(s=>`<option value="${s}">${s}</option>`).join('');
+  document.getElementById('fAd').value='';
+  document.getElementById('fTel').value='+90';
+  document.getElementById('fNotlar').value='';
+  document.querySelector('[name="fDurum"][value="onaylandi"]').checked=true;
+  document.getElementById('fTarih').value=tarih||today();
+  if(saat)saatSel.value=saat;
+  document.getElementById('newModal').classList.add('open');
+}
+
+function openDetail(id){
+  selectedId=id;
+  const r=randevular.find(x=>x.id===id); if(!r)return;
+  const hiz=hizmet(r.hizmetId);
+  const dl={onaylandi:'✅ Onaylandı',beklemede:'⏳ Beklemede',iptal:'❌ İptal Edildi'};
+  let h=`
+    <div class="detail-row"><span class="d-label">Müşteri</span><span class="d-val">${r.musteriAdi}</span></div>
+    <div class="detail-row"><span class="d-label">Telefon</span><span class="d-val">${r.telefon}</span></div>
+    <div class="detail-row"><span class="d-label">Hizmet</span><span class="d-val">${hiz.ad} (${hiz.sure} dk)</span></div>
+    <div class="detail-row"><span class="d-label">Tarih / Saat</span><span class="d-val">${fmtDate(r.tarih)} — ${r.saat}</span></div>
+    <div class="detail-row"><span class="d-label">Ücret</span><span class="d-val">${hiz.fiyat} TL</span></div>
+    <div class="detail-row"><span class="d-label">Durum</span><span class="d-val">${dl[r.durum]}</span></div>
+    ${r.notlar?`<div class="detail-row"><span class="d-label">Notlar</span><span class="d-val">${r.notlar}</span></div>`:''}
+    <div class="status-btns">
+      ${r.durum!=='onaylandi'?`<button class="btn-approve" onclick="setStatus('onaylandi')">Onayla</button>`:''}
+      ${r.durum!=='beklemede'?`<button class="btn-pend" onclick="setStatus('beklemede')">Beklemede</button>`:''}
+      ${r.durum!=='iptal'?`<button class="btn-reject" onclick="setStatus('iptal')">İptal Et</button>`:''}
+    </div>`;
+  document.getElementById('detailContent').innerHTML=h;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// ====== SAVE / DELETE / STATUS ======
+function saveAppointment(){
+  const ad=document.getElementById('fAd').value.trim();
+  const tel=document.getElementById('fTel').value.trim();
+  const hizmetId=parseInt(document.getElementById('fHizmet').value);
+  const tarih=document.getElementById('fTarih').value;
+  const saat=document.getElementById('fSaat').value;
+  const notlar=document.getElementById('fNotlar').value.trim();
+  const durum=document.querySelector('[name="fDurum"]:checked').value;
+  if(!ad||!tel||!tarih||!saat){toast('Zorunlu alanları doldurun.');return;}
+  if(conflict(tarih,saat,hizmetId,null)){toast('Bu saat diliminde zaten bir randevu var!');return;}
+  randevular.push({id:uid(),musteriAdi:ad,telefon:tel,hizmetId,tarih,saat,durum,notlar,olusturma:new Date().toISOString()});
+  save(); closeModal('newModal'); renderCalendar(); toast('Randevu kaydedildi! ✓');
+}
+
+function setStatus(durum){
+  const r=randevular.find(x=>x.id===selectedId); if(r){r.durum=durum;save();renderCalendar();closeModal('detailModal');toast('Durum güncellendi.');}
+}
+
+function deleteAppointment(){
+  randevular=randevular.filter(x=>x.id!==selectedId);
+  save(); renderCalendar(); closeModal('detailModal'); toast('Randevu silindi.');
+}
+
+// ====== TOAST ======
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+// ====== VIEW SWITCH ======
+function switchView(view){
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.toggle('active',t.dataset.view===view));
+  document.querySelectorAll('.view-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  if(view==='landing')renderLanding();
+  if(view==='app')renderBooking();
+}
+
+// ====== LANDING ======
+function renderLanding(){
+  const el=document.getElementById('landingServices'); if(!el)return;
+  el.innerHTML=HIZMETLER.map(h=>`
+    <div class="svc-card">
+      <span class="svc-dot-lg" style="background:${h.renk}"></span>
+      <h4>${h.ad}</h4><div class="svc-dur">${h.sure} dakika</div>
+      <div class="svc-price">${h.fiyat} TL</div>
+    </div>`).join('');
+}
+
+// ====== BOOKING ======
+function renderBooking(){
+  const sg=document.getElementById('bookingServices'); if(!sg)return;
+  sg.innerHTML=HIZMETLER.map(h=>`
+    <div class="svc-option${bk.hizmetId===h.id?' selected':''}" onclick="bkSelectSvc(${h.id})">
+      <div class="so-name">${h.ad}</div>
+      <div class="so-info">${h.sure} dakika</div>
+      <div class="so-price">${h.fiyat} TL</div>
+    </div>`).join('');
+
+  const dg=document.getElementById('bookingDates');
+  const ws=weekStart(new Date());
+  const days=Array.from({length:7},(_,i)=>addDays(ws,i));
+  const t=today();
+  dg.innerHTML=days.map((d,i)=>{
+    const dstr=ds(d); const isT=dstr===t;
+    return `<div class="date-btn${bk.tarih===dstr?' selected':''}${isT?' is-today':''}" onclick="bkSelectDate('${dstr}')">
+      <div class="db-name">${GUN_K[i]}</div><div class="db-num">${d.getDate()}</div></div>`;
+  }).join('');
+
+  renderBkTimes();
+  renderBkSummary();
+}
+
+function renderBkTimes(){
+  const tg=document.getElementById('bookingTimes'); if(!tg)return;
+  const avail=SLOTS.filter(s=>!LUNCH.includes(s));
+  tg.innerHTML=avail.map(s=>{
+    const isBooked=bk.tarih&&bk.hizmetId&&conflict(bk.tarih,s,bk.hizmetId,null);
+    return `<div class="time-btn${bk.saat===s?' selected':''}${isBooked?' booked':''}" onclick="${isBooked?'':("bkSelectTime('"+s+"')")}">${s}</div>`;
+  }).join('');
+}
+
+function renderBkSummary(){
+  const el=document.getElementById('bkSummary'); if(!el)return;
+  if(!bk.hizmetId||!bk.tarih||!bk.saat){el.innerHTML='<p style="color:#888">Lütfen hizmet, tarih ve saat seçin.</p>';return;}
+  const hiz=hizmet(bk.hizmetId);
+  el.innerHTML=`<p>🏥 <strong>${hiz.ad}</strong></p><p>📅 <strong>${fmtDate(bk.tarih)}</strong></p><p>🕐 <strong>${bk.saat}</strong> — ${hiz.sure} dakika</p><p>💰 <strong>${hiz.fiyat} TL</strong></p>`;
+}
+
+function bkSelectSvc(id){ bk.hizmetId=id; bk.saat=null; renderBooking(); }
+function bkSelectDate(d){ bk.tarih=d; bk.saat=null; renderBkTimes(); renderBkSummary(); document.querySelectorAll('.date-btn').forEach(b=>b.classList.toggle('selected',b.textContent.includes(new Date(d).getDate()+'')&&b.onclick&&b.getAttribute('onclick')&&b.getAttribute('onclick').includes(d))); renderBooking(); }
+function bkSelectTime(s){ bk.saat=s; renderBkTimes(); renderBkSummary(); }
+
+function submitBooking(){
+  const ad=document.getElementById('bkAd').value.trim();
+  const tel=document.getElementById('bkTel').value.trim();
+  const not=document.getElementById('bkNot').value.trim();
+  if(!ad||!tel){toast('Ad ve telefon zorunludur.');return;}
+  if(!bk.hizmetId||!bk.tarih||!bk.saat){toast('Hizmet, tarih ve saat seçin.');return;}
+  if(conflict(bk.tarih,bk.saat,bk.hizmetId,null)){toast('Bu saat dolu, lütfen başka saat seçin.');return;}
+  randevular.push({id:uid(),musteriAdi:ad,telefon:tel,hizmetId:bk.hizmetId,tarih:bk.tarih,saat:bk.saat,durum:'beklemede',notlar:not,olusturma:new Date().toISOString()});
+  save(); toast('Randevunuz alındı! Onay için sizi arayacağız. ✓');
+  bk={hizmetId:null,tarih:null,saat:null};
+  document.getElementById('bkAd').value='';document.getElementById('bkTel').value='';document.getElementById('bkNot').value='';
+  renderBooking();
+}
+
+// ====== INIT ======
+function init(){
+  load();
+  updateWeekLabel();
+  renderCalendar();
+  document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+}
+init();
+</script>
+</body>
+</html>
